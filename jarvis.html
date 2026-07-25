@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#04070a">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>J.A.R.V.I.S.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Vazirmatn:wght@400;500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#04070a; --panel:rgba(7,14,18,0.85);
+    --line:#123138; --cyan:#5be0c9; --cyan-bright:#a8fff0;
+    --amber:#ffb454; --red:#ff5d5d; --text:#cdeee6; --dim:#4f7871;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{height:100%;}
+  body{
+    background:radial-gradient(ellipse at 50% 40%, rgba(91,224,201,0.06), transparent 65%), var(--bg);
+    color:var(--text); font-family:'Vazirmatn','Share Tech Mono',monospace;
+    overflow:hidden; -webkit-tap-highlight-color:transparent;
+  }
+  .app{height:100vh; height:100dvh; display:flex; flex-direction:column;}
+  
+  header{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:8px 16px; border-bottom:1px solid var(--line); flex-shrink:0;
+    min-height:56px;
+  }
+  .hdr-left{font-family:'Share Tech Mono'; font-size:8px; color:var(--dim); letter-spacing:1px; line-height:1.5; direction:ltr;}
+  .brand{font-family:'Orbitron'; font-weight:900; letter-spacing:3px; font-size:16px; color:var(--cyan-bright); text-shadow:0 0 10px rgba(168,255,240,0.5); direction:ltr; text-align:center; flex-shrink:0;}
+  .brand .sub{display:block; font-family:'Share Tech Mono'; font-size:7px; letter-spacing:1.5px; color:var(--dim); margin-top:1px;}
+  .online{font-family:'Share Tech Mono'; font-size:10px; color:var(--cyan); direction:ltr; display:flex; align-items:center; gap:6px; flex-shrink:0;}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--cyan);box-shadow:0 0 6px var(--cyan);}
+
+  main{flex:1; display:flex; overflow:hidden; min-height:0;}
+  .panel{width:140px; padding:10px 8px; font-size:10px; color:var(--dim); overflow-y:auto; flex-shrink:0;}
+  .panel.left{border-left:1px solid var(--line);}
+  .panel.right{border-right:1px solid var(--line); display:flex; flex-direction:column; min-width:0; width:200px;}
+  .block{margin-bottom:12px;}
+  .block h4{font-family:'Share Tech Mono'; color:var(--cyan); font-size:8px; letter-spacing:1px; margin-bottom:4px; direction:ltr;}
+  .block .big{font-family:'Share Tech Mono'; font-size:16px; color:var(--cyan-bright); direction:ltr;}
+  .block .small{font-size:9px; direction:ltr; color:var(--dim); margin-top:2px; line-height:1.5;}
+  .bar{height:3px; background:rgba(91,224,201,0.12); border-radius:2px; overflow:hidden; margin-top:3px;}
+  .bar span{display:block; height:100%; background:var(--cyan);}
+  .statrow{display:flex; justify-content:space-between; direction:ltr; font-size:9px; padding:1px 0;}
+  .statrow .statval{color:var(--amber);}
+
+  .core-col{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; position:relative; padding:10px; min-height:0;}
+  canvas#globe{width:min(60vw,280px); height:min(60vw,280px);}
+  .core-label{font-family:'Orbitron'; letter-spacing:4px; font-size:14px; margin-top:4px; color:var(--cyan-bright);}
+  .core-state{font-size:10px; color:var(--dim); margin-top:2px; letter-spacing:1px; direction:ltr;}
+  .controls{display:flex; gap:10px; margin-top:12px; flex-wrap:wrap; justify-content:center;}
+  .ctrl{
+    background:transparent; border:1px solid var(--line); color:var(--cyan);
+    font-family:'Share Tech Mono'; font-size:9px; padding:6px 12px; border-radius:3px;
+    letter-spacing:1px; cursor:pointer; direction:ltr; transition:0.3s;
+  }
+  .ctrl:hover{background:rgba(91,224,201,0.1);}
+  .ctrl.live.active{background:var(--cyan); color:#02141a; box-shadow:0 0 14px rgba(91,224,201,0.5);}
+  .ctrl.danger{color:var(--red); border-color:rgba(255,93,93,0.3);}
+  .ctrl.danger:hover{background:rgba(255,93,93,0.15);}
+
+  .conv-log{flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:6px; font-size:10px; margin-bottom:4px; padding:0 4px;}
+  .conv-log .line{line-height:1.5; direction:rtl; word-wrap:break-word; overflow-wrap:break-word;}
+  .conv-log .line.sys{color:var(--dim); font-size:9px; direction:ltr;}
+  .conv-log .line.user{color:var(--text);}
+  .conv-log .line.ai{color:var(--cyan-bright);}
+  .listen-tag{font-family:'Share Tech Mono'; font-size:9px; color:var(--amber); letter-spacing:1px; direction:ltr; margin-bottom:4px;}
+
+  .bottom-bar{
+    flex-shrink:0; display:flex; gap:6px; padding:8px 12px; border-top:1px solid var(--line);
+  }
+  #textIn{
+    flex:1; background:rgba(91,224,201,0.05); border:1px solid var(--line); color:var(--text);
+    padding:8px 12px; border-radius:4px; font-family:'Vazirmatn'; font-size:12px; outline:none; min-width:0;
+  }
+  #textIn:focus{border-color:var(--cyan);}
+  #sendT{background:transparent; border:1px solid var(--cyan); color:var(--cyan-bright); padding:0 14px; border-radius:4px; font-family:'Orbitron'; font-size:10px; cursor:pointer; transition:0.3s; white-space:nowrap;}
+  #sendT:hover{background:rgba(91,224,201,0.15);}
+
+  .boot{
+    position:fixed; inset:0; background:#04070a; z-index:99; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:12px; padding:24px; text-align:center;
+  }
+  .boot .brand{font-size:24px;}
+  .boot p{font-size:11px; color:var(--dim); max-width:320px; line-height:1.8;}
+  .prog{width:240px; height:4px; background:rgba(91,224,201,0.1); border-radius:3px; overflow:hidden;}
+  .prog span{display:block; height:100%; width:0%; background:var(--cyan); transition:width .3s;}
+  .boot .pct{font-family:'Share Tech Mono'; color:var(--cyan); font-size:11px; direction:ltr;}
+  .boot button{margin-top:8px; background:transparent; border:1px solid var(--cyan); color:var(--cyan-bright); padding:8px 18px; border-radius:4px; font-family:'Vazirmatn'; font-size:12px; cursor:pointer; transition:0.3s;}
+  .boot button:hover{background:rgba(91,224,201,0.15);}
+
+  ::-webkit-scrollbar{width:3px;} 
+  ::-webkit-scrollbar-track{background:transparent;}
+  ::-webkit-scrollbar-thumb{background:var(--line); border-radius:3px;}
+
+  @media (max-width:720px){
+    .panel.left{display:none;}
+    .panel.right{width:100%; border-right:none; border-left:none; border-top:1px solid var(--line);}
+    main{flex-direction:column;}
+    .core-col{min-height:200px;}
+    canvas#globe{width:min(50vw,180px); height:min(50vw,180px);}
+    .brand{font-size:13px;}
+    .brand .sub{font-size:6px;}
+    .hdr-left{display:none;}
+    .controls{gap:6px;}
+    .ctrl{font-size:8px; padding:4px 10px;}
+  }
+  @media (max-width:480px){
+    header{padding:6px 10px;}
+    .panel.right{width:100%;}
+    canvas#globe{width:min(45vw,140px); height:min(45vw,140px);}
+    .core-label{font-size:11px;}
+    .bottom-bar{padding:6px 8px; gap:4px;}
+    #textIn{font-size:11px; padding:6px 10px;}
+    #sendT{font-size:9px; padding:0 10px;}
+    .boot .brand{font-size:18px;}
+    .boot p{font-size:10px;}
+    .prog{width:180px;}
+  }
+</style>
+</head>
+<body>
+
+<!-- BOOT SCREEN -->
+<div class="boot" id="boot">
+  <div class="brand">J.A.R.V.I.S.</div>
+  <p id="bootMsg">⏳ آماده‌سازی مدل Phi-3-mini (قوی و سبک برای گوشی)…</p>
+  <button id="bootBtn">🚀 راه‌اندازی جارویس</button>
+  <div class="prog" style="display:none" id="progWrap"><span id="progBar"></span></div>
+  <div class="pct" id="progPct" style="display:none"></div>
+</div>
+
+<!-- APP -->
+<div class="app">
+  <header>
+    <div class="hdr-left">SYSTEM<br>VOICE CORE</div>
+    <div class="brand">J.A.R.V.I.S.<span class="sub">Just A Rather Very Intelligent System</span></div>
+    <div class="online"><span class="dot"></span><span id="onlineTxt">ONLINE</span></div>
+  </header>
+
+  <main>
+    <!-- LEFT PANEL -->
+    <div class="panel left">
+      <div class="block">
+        <h4>TIME</h4>
+        <div class="big" id="clock">--:--</div>
+        <div class="small" id="dateTxt">--</div>
+      </div>
+      <div class="block">
+        <h4>WEATHER</h4>
+        <div id="weatherBlock" class="small">در حال دریافت…</div>
+      </div>
+      <div class="block">
+        <h4>SYSTEM</h4>
+        <div class="statrow"><span>UPTIME</span><span id="uptimeTxt" class="statval">00:00</span></div>
+        <div class="statrow"><span>CPU</span><span id="cpuTxt" class="statval">--</span></div>
+        <div class="statrow"><span>RAM</span><span id="ramTxt" class="statval">--</span></div>
+        <div class="statrow"><span>DISK</span><span id="diskTxt" class="statval">--</span></div>
+        <div class="statrow"><span>BATTERY</span><span id="battTxt" class="statval">--</span></div>
+      </div>
+      <div class="block">
+        <div class="small" id="netThroughput">↑ 0.0 KB/s ↓ 0.0 KB/s</div>
+      </div>
+      <div class="block">
+        <h4>HEALTH</h4>
+        <div class="small" id="healthTxt">همه‌چیز عادی است.</div>
+      </div>
+      <div class="block">
+        <h4>MEMORY</h4>
+        <div class="small" id="memCount">۰ مورد</div>
+      </div>
+    </div>
+
+    <!-- CORE -->
+    <div class="core-col">
+      <canvas id="globe" width="280" height="280"></canvas>
+      <div class="core-label">J.A.R.V.I.S.</div>
+      <div class="core-state" id="coreState">idle</div>
+      <div class="controls">
+        <button class="ctrl live" id="btnLive">● LIVE</button>
+        <button class="ctrl" id="btnPause">❚❚ PAUSE</button>
+        <button class="ctrl danger" id="btnShutdown">⏻ SHUTDOWN</button>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div class="panel right">
+      <div style="display:flex; justify-content:space-between; margin-bottom:4px; flex-shrink:0;">
+        <h4 style="color:var(--cyan); font-family:'Share Tech Mono'; font-size:8px; letter-spacing:1px; direction:ltr; margin:0;">CONVERSATION</h4>
+        <h4 style="color:var(--amber); font-family:'Share Tech Mono'; font-size:8px; letter-spacing:1px; direction:ltr; margin:0;" id="listenHeader">IDLE</h4>
+      </div>
+      <div class="listen-tag" id="listenTag">● IDLE</div>
+      <div class="conv-log" id="convLog"></div>
+    </div>
+  </main>
+
+  <!-- BOTTOM BAR -->
+  <div class="bottom-bar">
+    <input type="text" id="textIn" placeholder="پیام بنویس یا روی LIVE بزن و صحبت کن…" autocomplete="off">
+    <button id="sendT">ارسال</button>
+  </div>
+</div>
+
+<!-- SCRIPT -->
+<script type="importmap">
+{
+  "imports": {
+    "@mlc-ai/web-llm": "https://esm.run/@mlc-ai/web-llm"
+  }
+}
+</script>
+
+<script type="module">
+import * as webllm from "@mlc-ai/web-llm";
+
+/* ============================================================
+   PERSISTENT MEMORY
+   ============================================================ */
+const MEM_KEY = 'jarvis_memory_v1';
+const HIST_KEY = 'jarvis_history_v1';
+
+function loadMem(){ try{ return JSON.parse(localStorage.getItem(MEM_KEY) || '[]'); }catch{ return []; } }
+function saveMem(m){ localStorage.setItem(MEM_KEY, JSON.stringify(m)); document.getElementById('memCount').textContent = m.length + ' مورد'; }
+function loadHist(){ try{ return JSON.parse(localStorage.getItem(HIST_KEY) || '[]'); }catch{ return []; } }
+function saveHist(h){ localStorage.setItem(HIST_KEY, JSON.stringify(h.slice(-30))); }
+
+let memory = loadMem();
+let history = loadHist();
+saveMem(memory);
+
+function maybeLearn(text){
+  const triggers = ['یادت باشه', 'به خاطر بسپار', 'یاد بگیر که', 'حفظ کن'];
+  for(const t of triggers){
+    if(text.includes(t)){
+      memory.push(text);
+      saveMem(memory);
+      return true;
+    }
+  }
+  return false;
+}
+
+/* ============================================================
+   CLOCK / DATE
+   ============================================================ */
+function tickClock(){
+  const now = new Date();
+  document.getElementById('clock').textContent = now.toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:false});
+  const dm = now.toLocaleDateString('en-US', {day:'2-digit', month:'short', year:'numeric'}).toUpperCase();
+  document.getElementById('dateTxt').textContent = dm;
+}
+tickClock(); setInterval(tickClock, 1000);
+
+const bootTime = performance.now();
+function uptimeStr(){
+  const s = Math.floor((performance.now()-bootTime)/1000);
+  const m = String(Math.floor(s/60)).padStart(2,'0');
+  const ss = String(s%60).padStart(2,'0');
+  return m+':'+ss;
+}
+setInterval(() => { document.getElementById('uptimeTxt').textContent = uptimeStr(); }, 1000);
+
+/* ============================================================
+   SYSTEM INFO
+   ============================================================ */
+if('getBattery' in navigator){
+  navigator.getBattery().then(b => {
+    const update = () => {
+      document.getElementById('battTxt').textContent = Math.round(b.level*100) + '%' + (b.charging ? ' ⚡' : '');
+    };
+    update(); b.addEventListener('levelchange', update); b.addEventListener('chargingchange', update);
+  });
+}
+document.getElementById('cpuTxt').textContent = navigator.hardwareConcurrency ? (navigator.hardwareConcurrency + 'c') : 'N/A';
+document.getElementById('ramTxt').textContent = navigator.deviceMemory ? ('~' + navigator.deviceMemory + 'GB') : 'N/A';
+if(navigator.storage && navigator.storage.estimate){
+  navigator.storage.estimate().then(est => {
+    if(est.quota) document.getElementById('diskTxt').textContent = Math.round((est.usage/est.quota)*100) + '%';
+  });
+}
+if(navigator.connection && typeof navigator.connection.downlink === 'number'){
+  document.getElementById('netThroughput').textContent = '↓ ' + navigator.connection.downlink + ' Mbps';
+}
+
+/* ============================================================
+   WEATHER (Open-Meteo)
+   ============================================================ */
+async function loadWeather(){
+  const el = document.getElementById('weatherBlock');
+  if(!navigator.geolocation){ el.textContent = 'موقعیت در دسترس نیست'; return; }
+  navigator.geolocation.getCurrentPosition(async pos => {
+    try{
+      const {latitude, longitude} = pos.coords;
+      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,weather_code`);
+      const d = await r.json();
+      const c = d.current;
+      el.innerHTML = `${c.temperature_2m}°C<br><span style="font-size:8px;">رطوبت ${c.relative_humidity_2m}%</span>`;
+    }catch(e){ el.textContent = 'خطا'; }
+  }, () => { el.textContent = 'موقعیت نداریم'; });
+}
+loadWeather();
+
+/* ============================================================
+   STARFIELD / ORBIT CANVAS
+   ============================================================ */
+const canvas = document.getElementById('globe');
+const ctx = canvas.getContext('2d');
+const W = canvas.width, H = canvas.height, CX = W/2, CY = H/2, R = W/2 - 18;
+const stars = Array.from({length:80}, () => ({
+  a: Math.random()*Math.PI*2,
+  r: Math.random()*R*0.9,
+  speed: (Math.random()*0.4+0.1) * (Math.random()<0.5?1:-1),
+  size: Math.random()*1.4+0.4
+}));
+let coreState = 'idle';
+let pulsePhase = 0;
+
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  ctx.strokeStyle = 'rgba(91,224,201,0.4)'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.arc(CX,CY,R,0,Math.PI*2); ctx.stroke();
+  ctx.strokeStyle = 'rgba(91,224,201,0.1)';
+  ctx.beginPath(); ctx.arc(CX,CY,R-12,0,Math.PI*2); ctx.stroke();
+
+  const speedMul = coreState==='thinking' ? 3 : coreState==='listening' ? 1.8 : coreState==='speaking' ? 2.4 : 1;
+  for(const s of stars){
+    s.a += 0.004 * s.speed * speedMul;
+    const x = CX + Math.cos(s.a)*s.r, y = CY + Math.sin(s.a)*s.r*0.55;
+    ctx.fillStyle = `rgba(168,255,240,${0.3 + 0.5*Math.sin(s.a*3)})`;
+    ctx.beginPath(); ctx.arc(x,y,s.size,0,Math.PI*2); ctx.fill();
+  }
+
+  pulsePhase += coreState==='idle' ? 0.02 : 0.09;
+  const pulseR = 24 + Math.sin(pulsePhase)*(coreState==='idle'?4:12);
+  const color = coreState==='thinking' ? '255,180,84' : coreState==='listening' ? '255,93,93' : '168,255,240';
+  const grad = ctx.createRadialGradient(CX,CY,0,CX,CY,pulseR);
+  grad.addColorStop(0, `rgba(${color},0.8)`); grad.addColorStop(1, `rgba(${color},0)`);
+  ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(CX,CY,pulseR,0,Math.PI*2); ctx.fill();
+
+  requestAnimationFrame(draw);
+}
+draw();
+
+/* ============================================================
+   CONVERSATION UI
+   ============================================================ */
+const convLog = document.getElementById('convLog');
+function addLine(role, text){
+  const d = document.createElement('div');
+  d.className = 'line ' + role;
+  d.textContent = (role==='user' ? '> ' : role==='ai' ? 'JARVIS: ' : '') + text;
+  convLog.appendChild(d);
+  convLog.scrollTop = convLog.scrollHeight;
+}
+history.forEach(h => addLine(h.role === 'user' ? 'user' : 'ai', h.content));
+if(history.length === 0) addLine('sys', 'JARVIS ready. Listening...');
+
+function setCoreState(s){
+  coreState = s;
+  document.getElementById('coreState').textContent = s;
+  document.getElementById('listenTag').textContent = '● ' + s.toUpperCase();
+  document.getElementById('listenHeader').textContent = s.toUpperCase();
+  document.getElementById('btnLive').classList.toggle('active', s==='listening');
+}
+
+/* ============================================================
+   LOCAL LLM (Phi-3-mini)
+   ============================================================ */
+let engine = null;
+
+const SYSTEM_PROMPT = () => `تو جارویس هستی، یک دستیار هوش مصنوعی شخصی که توسط امیرحسین ساخته شده‌ای. همیشه این هویت رو حفظ کن. مودب، دقیق و کمی رسمی صحبت کن، گاهی طرف رو «قربان» خطاب کن. به فارسی روان پاسخ بده مگر کاربر زبان دیگری بنویسه. کوتاه و مفید جواب بده.
+${memory.length ? 'نکاتی که قبلاً از کاربر یاد گرفتی: ' + memory.join(' | ') : ''}`;
+
+async function initEngine(){
+  const boot = document.getElementById('boot');
+  const progWrap = document.getElementById('progWrap');
+  const progBar = document.getElementById('progBar');
+  const progPct = document.getElementById('progPct');
+  const bootMsg = document.getElementById('bootMsg');
+  const bootBtn = document.getElementById('bootBtn');
+  bootBtn.style.display = 'none';
+  progWrap.style.display = 'block'; progPct.style.display = 'block';
+  bootMsg.textContent = '⏳ دانلود Phi-3-mini (حدود ۱.۸ گیگابایت)…';
+
+  try{
+    // ========== استفاده از Phi-3-mini ==========
+    engine = await webllm.CreateMLCEngine("Phi-3-mini-4k-instruct-q4f16_1-MLC", {
+      initProgressCallback: (p) => {
+        const pct = Math.round((p.progress||0)*100);
+        progBar.style.width = pct + '%';
+        progPct.textContent = pct + '%';
+      }
+      // حذف cache: 'indexeddb' برای جلوگیری از خطا
+    });
+    boot.style.display = 'none';
+    addLine('sys', '✅ Phi-3-mini با موفقیت بارگذاری شد!');
+    addLine('sys', '💡 مدل قوی و مناسب برای گوشی');
+  }catch(err){
+    console.error('❌ خطا:', err);
+    bootMsg.textContent = '❌ خطا: ' + err.message;
+    bootBtn.textContent = '🔄 تلاش دوباره';
+    bootBtn.style.display = 'inline-block';
+    progWrap.style.display = 'none'; progPct.style.display = 'none';
+  }
+}
+document.getElementById('bootBtn').addEventListener('click', initEngine);
+
+async function askJarvis(userText){
+  if(!engine){ 
+    addLine('sys', '⚠ مدل هنوز آماده نیست.'); 
+    return; 
+  }
+  
+  setCoreState('thinking');
+  
+  // فقط ۶ پیام آخر برای جلوگیری از لگ
+  const recentHistory = history.slice(-6);
+  recentHistory.push({role:'user', content:userText});
+  
+  try{
+    const messages = [{role:'system', content: SYSTEM_PROMPT()}, ...recentHistory];
+    const reply = await engine.chat.completions.create({ 
+      messages,
+      max_tokens: 200,
+      temperature: 0.7
+    });
+    
+    const text = reply.choices[0].message.content.trim();
+    
+    if(text.length < 3 || text === history[history.length-1]?.content){
+      addLine('sys', '⚠ پاسخ کوتاه، دوباره تلاش کن.');
+      setCoreState('idle');
+      return;
+    }
+    
+    addLine('ai', text);
+    history.push({role:'user', content:userText});
+    history.push({role:'assistant', content:text});
+    saveHist(history);
+    speak(text);
+  }catch(err){
+    console.error('❌ خطا:', err);
+    addLine('sys', '⚠ خطا: ' + err.message);
+  }finally{
+    setCoreState('idle');
+  }
+}
+
+/* ============================================================
+   VOICE: RECOGNITION + SPEECH
+   ============================================================ */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recognizer = null, listening = false;
+
+if(SR){
+  recognizer = new SR();
+  recognizer.lang = 'fa-IR';
+  recognizer.continuous = false;
+  recognizer.interimResults = false;
+  recognizer.onresult = (e) => {
+    const text = e.results[0][0].transcript;
+    addLine('user', text);
+    if(!maybeLearn(text)) askJarvis(text);
+    else addLine('ai', 'باشه قربان، به خاطر سپردم.');
+  };
+  recognizer.onend = () => { listening = false; setCoreState('idle'); };
+  recognizer.onerror = () => { listening = false; setCoreState('idle'); };
+}
+
+function speak(text){
+  if(!('speechSynthesis' in window)) return;
+  setCoreState('speaking');
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'fa-IR';
+  u.rate = 0.9;
+  u.onend = () => setCoreState('idle');
+  speechSynthesis.speak(u);
+}
+
+document.getElementById('btnLive').addEventListener('click', () => {
+  if(!recognizer){ addLine('sys', '❌ تشخیص صدا در این مرورگر پشتیبانی نمی‌شه.'); return; }
+  if(listening){ recognizer.stop(); listening = false; setCoreState('idle'); return; }
+  listening = true; setCoreState('listening'); recognizer.start();
+});
+
+document.getElementById('btnPause').addEventListener('click', () => {
+  if(recognizer && listening){ recognizer.stop(); listening = false; }
+  speechSynthesis.cancel();
+  setCoreState('idle');
+});
+
+document.getElementById('btnShutdown').addEventListener('click', () => {
+  if(recognizer && listening) recognizer.stop();
+  speechSynthesis.cancel();
+  setCoreState('idle');
+  addLine('sys', '⏻ JARVIS در حالت خاموش.');
+});
+
+/* ============================================================
+   TEXT INPUT
+   ============================================================ */
+function sendText(){
+  const inp = document.getElementById('textIn');
+  const text = inp.value.trim();
+  if(!text) return;
+  inp.value = '';
+  addLine('user', text);
+  if(!maybeLearn(text)) askJarvis(text);
+  else addLine('ai', 'باشه قربان، به خاطر سپردم.');
+}
+document.getElementById('sendT').addEventListener('click', sendText);
+document.getElementById('textIn').addEventListener('keydown', e => { if(e.key==='Enter') sendText(); });
+
+/* ============================================================
+   SERVICE WORKER (offline)
+   ============================================================ */
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+
+console.log('🟢 J.A.R.V.I.S با Phi-3-mini راه‌اندازی شد!');
+console.log('👤 کاربر: amirhossein');
+console.log('💾 حافظه: ' + memory.length + ' مورد');
+</script>
+</body>
+</html>
