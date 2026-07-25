@@ -129,7 +129,7 @@
 <!-- BOOT SCREEN -->
 <div class="boot" id="boot">
   <div class="brand">J.A.R.V.I.S.</div>
-  <p id="bootMsg">⏳ آماده‌سازی مدل Phi-3-mini (قوی و سبک برای گوشی)…</p>
+  <p id="bootMsg">⏳ آماده‌سازی SmolLM2-1.7B (حدود ۹۰۰ مگابایت، سبک و سریع)…</p>
   <button id="bootBtn">🚀 راه‌اندازی جارویس</button>
   <div class="prog" style="display:none" id="progWrap"><span id="progBar"></span></div>
   <div class="pct" id="progPct" style="display:none"></div>
@@ -369,12 +369,41 @@ function setCoreState(s){
 }
 
 /* ============================================================
-   LOCAL LLM (Phi-3-mini)
+   LOCAL LLM (SmolLM2-1.7B) + Google Search
    ============================================================ */
 let engine = null;
 
 const SYSTEM_PROMPT = () => `تو جارویس هستی، یک دستیار هوش مصنوعی شخصی که توسط امیرحسین ساخته شده‌ای. همیشه این هویت رو حفظ کن. مودب، دقیق و کمی رسمی صحبت کن، گاهی طرف رو «قربان» خطاب کن. به فارسی روان پاسخ بده مگر کاربر زبان دیگری بنویسه. کوتاه و مفید جواب بده.
 ${memory.length ? 'نکاتی که قبلاً از کاربر یاد گرفتی: ' + memory.join(' | ') : ''}`;
+
+// ========== جستجوی گوگل (با DuckDuckGo API) ==========
+async function searchGoogle(query) {
+  try {
+    const response = await fetch(`https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_html=1&skip_disambig=1`);
+    const data = await response.json();
+    
+    if (data.AbstractText) {
+      return {
+        answer: data.AbstractText,
+        source: data.AbstractURL || 'https://duckduckgo.com',
+        title: data.Heading || query
+      };
+    } else if (data.RelatedTopics && data.RelatedTopics.length > 0) {
+      const first = data.RelatedTopics.find(t => t.Text);
+      if (first) {
+        return {
+          answer: first.Text,
+          source: first.FirstURL || 'https://duckduckgo.com',
+          title: query
+        };
+      }
+    }
+    return null;
+  } catch (error) {
+    console.error('Search error:', error);
+    return null;
+  }
+}
 
 async function initEngine(){
   const boot = document.getElementById('boot');
@@ -385,21 +414,21 @@ async function initEngine(){
   const bootBtn = document.getElementById('bootBtn');
   bootBtn.style.display = 'none';
   progWrap.style.display = 'block'; progPct.style.display = 'block';
-  bootMsg.textContent = '⏳ دانلود Phi-3-mini (حدود ۱.۸ گیگابایت)…';
+  bootMsg.textContent = '⏳ دانلود SmolLM2-1.7B (حدود ۹۰۰ مگابایت، سبک و سریع)…';
 
   try{
-    // ========== استفاده از Phi-3-mini ==========
-    engine = await webllm.CreateMLCEngine("Phi-3-mini-4k-instruct-q4f16_1-MLC", {
+    // ========== استفاده از SmolLM2-1.7B ==========
+    engine = await webllm.CreateMLCEngine("SmolLM2-1.7B-Instruct-q4f16_1", {
       initProgressCallback: (p) => {
         const pct = Math.round((p.progress||0)*100);
         progBar.style.width = pct + '%';
         progPct.textContent = pct + '%';
       }
-      // حذف cache: 'indexeddb' برای جلوگیری از خطا
     });
     boot.style.display = 'none';
-    addLine('sys', '✅ Phi-3-mini با موفقیت بارگذاری شد!');
-    addLine('sys', '💡 مدل قوی و مناسب برای گوشی');
+    addLine('sys', '✅ SmolLM2-1.7B با موفقیت بارگذاری شد!');
+    addLine('sys', '💡 مدل سبک، سریع و کم‌مصرف');
+    addLine('sys', '🔍 برای جستجو، عبارت "جستجو" یا "google" را بگویید');
   }catch(err){
     console.error('❌ خطا:', err);
     bootMsg.textContent = '❌ خطا: ' + err.message;
@@ -418,7 +447,42 @@ async function askJarvis(userText){
   
   setCoreState('thinking');
   
-  // فقط ۶ پیام آخر برای جلوگیری از لگ
+  // ========== بررسی جستجو ==========
+  const searchTriggers = ['جستجو', 'google', 'گوگل', 'پیدا کن', 'بیا تو اینترنت'];
+  let isSearch = false;
+  let searchQuery = '';
+  
+  for(const trigger of searchTriggers){
+    if(userText.includes(trigger)){
+      isSearch = true;
+      // استخراج عبارت جستجو
+      const parts = userText.split(trigger);
+      searchQuery = parts.length > 1 ? parts[1].trim() : userText.replace(trigger, '').trim();
+      if(!searchQuery) searchQuery = userText;
+      break;
+    }
+  }
+  
+  // ========== اگر جستجو بود ==========
+  if(isSearch && searchQuery.length > 2){
+    addLine('sys', '🔍 در حال جستجو در اینترنت...');
+    const result = await searchGoogle(searchQuery);
+    
+    if(result){
+      addLine('ai', `📌 ${result.title}\n${result.answer}\n🔗 منبع: ${result.source}`);
+      history.push({role:'user', content:userText});
+      history.push({role:'assistant', content:`جستجو: ${result.answer}`});
+      saveHist(history);
+      setCoreState('idle');
+      return;
+    } else {
+      addLine('sys', '⚠ نتیجه‌ای برای جستجوی شما پیدا نشد.');
+      setCoreState('idle');
+      return;
+    }
+  }
+  
+  // ========== پاسخ عادی با مدل ==========
   const recentHistory = history.slice(-6);
   recentHistory.push({role:'user', content:userText});
   
@@ -523,9 +587,10 @@ if('serviceWorker' in navigator){
   navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 
-console.log('🟢 J.A.R.V.I.S با Phi-3-mini راه‌اندازی شد!');
+console.log('🟢 J.A.R.V.I.S با SmolLM2-1.7B راه‌اندازی شد!');
 console.log('👤 کاربر: amirhossein');
 console.log('💾 حافظه: ' + memory.length + ' مورد');
+console.log('🔍 برای جستجو: "جستجو [عبارت]"');
 </script>
 </body>
-</html>
+  </html>
